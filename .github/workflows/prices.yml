@@ -1,7 +1,8 @@
 name: prices
 on:
   schedule:
-    - cron: '23 * * * *'
+    # 예약 실행은 가끔 빠져요. 한 시간에 두 번 깨우고, 50분 안에 모았으면 출처를 부르지 않고 끝내요
+    - cron: '17,47 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,7 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node collect.mjs
+      - id: age
+        run: node -e "const a=Date.now()-Date.parse(JSON.parse(require('fs').readFileSync('prices.json','utf8')).at);console.log('go='+(process.env.GITHUB_EVENT_NAME!=='schedule'||!(a<50*60e3)))" >> "$GITHUB_OUTPUT"
+      - if: steps.age.outputs.go == 'true'
+        run: node collect.mjs
       - run: |
           git config user.name "prices-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
